@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: url('img/bg0.png') no-repeat center center / cover;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "Microsoft YaHei", sans-serif;
+            color: #fff;
+            transition: background 0.5s;
+        }
+        .player {
+            width: 90%;
+            max-width: 900px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        /* ========== 修复唱片结构：外层容器 ========== */
+        .disc-box {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* ========== 只有唱片旋转 ========== */
+        .disc-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #000;
+            animation: rotate 20s linear infinite paused;
+        }
+        .disc-bg.playing {
+            animation-play-state: running;
+        }
+
+        /* ========== 中间图片 不动！ ========== */
+        .disc-img {
+            position: relative;
+            z-index: 2;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .song-name {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .song-author {
+            font-size: 1.3rem;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+        .progress-box {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: #555;
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+        }
+        .progress-line {
+            height: 100%;
+            background: #2ecc71;
+            border-radius: 3px;
+            width: 0;
+        }
+        .time-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #aaa;
+            margin-top: 8px;
+        }
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .btn {
+            width: 40px;
+            height: 40px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .btn-play {
+            width: 60px;
+            height: 60px;
+        }
+        .volume-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .volume-bar {
+            width: 80px;
+            height: 3px;
+            background: #555;
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+        .volume-line {
+            height: 100%;
+            background: #2ecc71;
+            border-radius: 3px;
+            width: 60%;
+        }
+        .speed-select {
+            background: transparent;
+            color: #fff;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .music-list {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 300px;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            overflow-y: auto;
+            transform: translateX(100%);
+            transition: transform 0.3s;
+        }
+        .music-list.show {
+            transform: translateX(0);
+        }
+        .list-title {
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #555;
+        }
+        .list-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .list-item:hover,
+        .list-item.active {
+            background: rgba(46, 204, 113, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="player">
+        <!-- 旋转唱片 -->
+        <div class="disc-box">
+            <div class="disc-bg"></div>  <!-- 唱片底盘 -->
+            <img src="img/record0.jpg" alt="封面" class="disc-img"> <!-- 中间图片 -->
+        </div>
+
+        <!-- 歌曲信息和控制区 -->
+        <div class="info-box">
+            <h1 class="song-name">歌曲0</h1>
+            <p class="song-author">作者：未知</p>
+
+            <!-- 进度条 -->
+            <div class="progress-box">
+                <div class="progress-bar">
+                    <div class="progress-line"></div>
+                </div>
+                <div class="time-info">
+                    <span class="current-time">00:00</span>
+                    <span class="total-time">00:00</span>
+                </div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="controls">
+                <div class="control-group">
+                    <button class="btn btn-loop"><img src="img/mode1.png" alt="循环"></button>
+                    <button class="btn btn-prev"><img src="img/上一首.png" alt="上一首"></button>
+                    <button class="btn btn-play"><img src="img/继续播放.png" alt="播放"></button>
+                    <button class="btn btn-next"><img src="img/下一首.png" alt="下一首"></button>
+                    <div class="volume-box">
+                        <button class="btn btn-volume"><img src="img/音量.png" alt="音量"></button>
+                        <div class="volume-bar">
+                            <div class="volume-line"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <button class="btn btn-bg" title="切换背景"><img src="img/bg1.png" alt="背景"></button>
+                    <button class="btn btn-mv" title="播放MV"><img src="img/MV.png" alt="MV"></button>
+                    <select class="speed-select">
+                        <option value="0.5">0.5X</option>
+                        <option value="0.75">0.75X</option>
+                        <option value="1" selected>1.0X</option>
+                        <option value="1.25">1.25X</option>
+                        <option value="1.5">1.5X</option>
+                    </select>
+                    <button class="btn list-btn"><img src="img/列表.png" alt="列表"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音乐列表 -->
+    <div class="music-list">
+        <h3 class="list-title">播放列表</h3>
+        <div class="list-item active" data-index="0">歌曲0 - 未知</div>
+        <div class="list-item" data-index="1">歌曲1 - 未知</div>
+        <div class="list-item" data-index="2">歌曲2 - 未知</div>
+        <div class="list-item" data-index="3">歌曲3 - 未知</div>
+    </div>
+
+    <!-- 音频元素 -->
+    <audio id="audio" src="mp3/music0.mp3">
+    <!-- MV视频元素（默认隐藏） -->
+    <video id="mv" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:10;" controls></video>
+
+    <script>
+        // 你提供的时间格式化函数
+        function transTime(value) {
+            var time = "";
+            var h = parseInt(value / 3600);
+            value %= 3600;
+            var m = parseInt(value / 60);
+            var s = parseInt(value % 60);
+            if (h > 0) {
+                time = formatTime(h + ':' + m + ':' + s);
+            } else {
+                time = formatTime(m + ':' + s);
+            }
+            return time;
+        }
+
+        function formatTime(value) {
+            var time = "";
+            var s = value.split(':');
+            var i = 0;
+            for (; i < s.length - 1; i++) {
+                time += s[i].length == 1 ? '0' + s[i] : s[i];
+                time += ':';
+            }
+            time += s[i].length == 1 ? '0' + s[i] : s[i];
+            return time;
+        }
+
+        // 播放器核心逻辑
+        const audio = document.getElementById('audio');
+        const mv = document.getElementById('mv');
+        const discBg = document.querySelector('.disc-bg');
+        const progressBar = document.querySelector('.progress-bar');
+        const progressLine = document.querySelector('.progress-line');
+        const currentTimeEl = document.querySelector('.current-time');
+        const totalTimeEl = document.querySelector('.total-time');
+        const btnPlay = document.querySelector('.btn-play');
+        const btnPrev = document.querySelector('.btn-prev');
+        const btnNext = document.querySelector('.btn-next');
+        const btnList = document.querySelector('.list-btn');
+        const btnBg = document.querySelector('.btn-bg');
+        const btnMv = document.querySelector('.btn-mv');
+        const musicList = document.querySelector('.music-list');
+        const listItems = document.querySelectorAll('.list-item');
+        const volumeBar = document.querySelector('.volume-bar');
+        const volumeLine = document.querySelector('.volume-line');
+        const speedSelect = document.querySelector('.speed-select');
+        const songName = document.querySelector('.song-name');
+        const songAuthor = document.querySelector('.song-author');
+        const discImg = document.querySelector('.disc-img');
+        const body = document.body;
+
+        // 歌曲列表配置（匹配你的文件）
+        const songs = [
+            {
+                name: "歌曲0",
+                author: "未知",
+                src: "mp3/music0.mp3",
+                cover: "img/record0.jpg",
+                mv: "mp4/video0.mp4"
+            },
+            {
+                name: "歌曲1",
+                author: "未知",
+                src: "mp3/music1.mp3",
+                cover: "img/record1.jpg",
+                mv: "mp4/video1.mp4"
+            },
+            {
+                name: "歌曲2",
+                author: "未知",
+                src: "mp3/music2.mp3",
+                cover: "img/record2.jpg",
+                mv: "mp4/video2.mp4"
+            },
+            {
+                name: "歌曲3",
+                author: "未知",
+                src: "mp3/music3.mp3",
+                cover: "img/record3.jpg",
+                mv: "mp4/video3.mp4"
+            }
+        ];
+
+        // 背景列表
+        const backgrounds = ["img/bg0.png", "img/bg1.png", "img/bg2.png", "img/bg3.png"];
+        let bgIndex = 0;
+
+        let currentIndex = 0;
+        let isPlaying = false;
+        let isMvPlaying = false;
+
+        // 播放/暂停
+        btnPlay.addEventListener('click', () => {
+            if (isPlaying) {
+                audio.pause();
+                btnPlay.querySelector('img').src = "img/继续播放.png";
+                discBg.classList.remove('playing');
+            } else {
+                audio.play();
+                btnPlay.querySelector('img').src = "img/暂停.png";
+                discBg.classList.add('playing');
+            }
+            isPlaying = !isPlaying;
+        });
+
+        // 上一首
+        btnPrev.addEventListener('click', () => {
+            currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+            playSong(currentIndex);
+        });
+
+        // 下一首
+        btnNext.addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % songs.length;
+            playSong(currentIndex);
+        });
+
+        // 播放指定歌曲
+        function playSong(index) {
+            const song = songs[index];
+            audio.src = song.src;
+            discImg.src = song.cover;
+            songName.textContent = song.name;
+            songAuthor.textContent = "作者：" + song.author;
+            audio.play();
+            btnPlay.querySelector('img').src = "img/暂停.png";
+            discBg.classList.add('playing');
+            isPlaying = true;
+
+            // 更新列表高亮
+            listItems.forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            // 如果MV在播放，同步更新
+            if (isMvPlaying) {
+                mv.src = song.mv;
+                mv.play();
+            }
+        }
+
+        // 列表点击切换
+        listItems.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                currentIndex = index;
+                playSong(index);
+            });
+        });
+
+        // 进度条更新
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const percent = (audio.currentTime / audio.duration) * 100;
+                progressLine.style.width = percent + "%";
+                currentTimeEl.textContent = transTime(Math.floor(audio.currentTime));
+            }
+        });
+
+        // 歌曲加载完成显示总时长
+        audio.addEventListener('loadedmetadata', () => {
+            totalTimeEl.textContent = transTime(Math.floor(audio.duration));
+        });
+
+        // 点击进度条跳转
+        progressBar.addEventListener('click', (e) => {
+            if (audio.duration) {
+                const percent = e.offsetX / progressBar.offsetWidth;
+                audio.currentTime = percent * audio.duration;
+            }
+        });
+
+        // 音量控制
+        volumeBar.addEventListener('click', (e) => {
+            const percent = e.offsetX / volumeBar.offsetWidth;
+            audio.volume = percent;
+            volumeLine.style.width = percent * 100 + "%";
+            if (percent === 0) {
+                document.querySelector('.btn-volume img').src = "img/静音.png";
+            } else {
+                document.querySelector('.btn-volume img').src = "img/音量.png";
+            }
+        });
+
+        // 倍速控制
+        speedSelect.addEventListener('change', () => {
+            audio.playbackRate = parseFloat(speedSelect.value);
+        });
+
+        // 列表显示/隐藏
+        btnList.addEventListener('click', () => {
+            musicList.classList.toggle('show');
+        });
+
+        // 切换背景
+        btnBg.addEventListener('click', () => {
+            bgIndex = (bgIndex + 1) % backgrounds.length;
+            body.style.background = `url('${backgrounds[bgIndex]}') no-repeat center center / cover`;
+        });
+
+        // 播放/关闭MV
+        btnMv.addEventListener('click', () => {
+            if (isMvPlaying) {
+                mv.style.display = "none";
+                mv.pause();
+                audio.play();
+                isMvPlaying = false;
+            } else {
+                mv.src = songs[currentIndex].mv;
+                mv.style.display = "block";
+                audio.pause();
+                mv.play();
+                isMvPlaying = true;
+            }
+        });
+
+        // 播放结束自动下一首
+        audio.addEventListener('ended', () => {
+            currentIndex = (currentIndex + 1) % songs.length;
+            playSong(currentIndex);
+        });
+
+        // MV播放结束，切回音频
+        mv.addEventListener('ended', () => {
+            mv.style.display = "none";
+            isMvPlaying = false;
+            audio.play();
+        });
+    </script>
+</body>
+</html>
